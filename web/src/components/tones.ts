@@ -1,0 +1,3 @@
+export const quoteTone = (s: string) => (s === "approved" ? "success" : s === "viewed" ? "info" : s === "sent" ? "info" : s === "declined" || s === "expired" ? "error" : "neutral") as "success" | "info" | "error" | "neutral";
+export const jobTone = (s: string) => (s === "completed" ? "success" : s === "in_progress" ? "info" : s === "cancelled" ? "error" : "neutral") as "success" | "info" | "error" | "neutral";
+export const invoiceTone = (s: string) => (s === "paid" ? "success" : s === "partially_paid" ? "warning" : s === "sent" ? "info" : "neutral") as "success" | "warning" | "info" | "neutral";

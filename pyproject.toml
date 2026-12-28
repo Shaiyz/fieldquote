@@ -1,0 +1,26 @@
+[project]
+name = "fieldquote"
+version = "0.1.0"
+description = "AI quoting, e-signature, deposits, job costing and invoicing for field-service contractors"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "fastapi>=0.115",
+    "fpdf2>=2.8",
+    "httpx>=0.28",
+    "openai>=1.60",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.10",
+    "python-dotenv>=1.0",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0",
+    "uharfbuzz>=0.57.0",
+    "uvicorn[standard]>=0.34",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
