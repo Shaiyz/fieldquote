@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { get, post } from "@/lib/api";
 import { fill } from "@/i18n/dict";
 import { useAppCtx, type Me } from "@/components/app-context";
-import { Badge, Card, Field, Input, Notice, PageHeader, Select, Skeleton, Textarea, buttonClass, useToast } from "@/components/ui";
+import { Badge, Card, Checkbox, Field, Input, Notice, PageHeader, Select, Skeleton, Textarea, buttonClass, useToast } from "@/components/ui";
 
 type PaySettings = { provider: string; active: string | null; platformFeePct: number; testMode: boolean; bankDetails: string | null;
   stripe: { available: boolean; connected: boolean; chargesEnabled: boolean }; tap: { available: boolean; merchantId: string | null } };
@@ -63,6 +63,23 @@ export default function Settings() {
         <Field label={s.deposit}>{(id) => <Input id={id} type="number" min={0} max={100} defaultValue={b.depositPct} onBlur={blurSave("depositPct", true)} />}</Field>
         <Field label={s.validDays}>{(id) => <Input id={id} type="number" min={1} defaultValue={b.quoteValidDays} onBlur={blurSave("quoteValidDays", true)} />}</Field>
         <Field label={s.terms} className="sm:col-span-3">{(id) => <Textarea id={id} rows={3} defaultValue={b.terms ?? ""} onBlur={blurSave("terms")} />}</Field>
+      </Card>
+
+      <Card className="grid gap-4 p-5 sm:grid-cols-2">
+        <div className="sm:col-span-2"><h2 className="font-semibold text-ink">{s.followups}</h2><p className="text-sm text-muted">{s.followupsHint}</p></div>
+        <div className="sm:col-span-2"><Checkbox checked={b.followupsEnabled} onChange={(v) => save({ followupsEnabled: v })} label={s.followupsOn} /></div>
+        <Field label={s.quoteDays} hint="2, 5, 10">{(id) => <Input id={id} dir="ltr" defaultValue={b.quoteFollowupDays.join(", ")}
+          onBlur={(e) => save({ quoteFollowupDays: e.target.value.split(/[ ,]+/).filter(Boolean).map(Number).filter((n) => !Number.isNaN(n)) })} />}</Field>
+        <Field label={s.invoiceDays} hint="0, 3, 7">{(id) => <Input id={id} dir="ltr" defaultValue={b.invoiceReminderDays.join(", ")}
+          onBlur={(e) => save({ invoiceReminderDays: e.target.value.split(/[ ,]+/).filter(Boolean).map(Number).filter((n) => !Number.isNaN(n)) })} />}</Field>
+        <fieldset className="flex flex-col gap-2"><legend className="mb-1 text-sm font-medium">{s.channels}</legend>
+          {(["email", "sms", "whatsapp"] as const).map((ch) => (
+            <Checkbox key={ch} checked={b.followupChannels.includes(ch)} label={t.editor[ch]}
+              onChange={(v) => save({ followupChannels: v ? [...b.followupChannels, ch] : b.followupChannels.filter((x) => x !== ch) })} />
+          ))}</fieldset>
+        <Field label={s.timezone}>{(id) => <Select id={id} value={b.timezone} onChange={(e) => save({ timezone: e.target.value })}
+          options={["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Phoenix", "America/Toronto", "America/Vancouver",
+            "Asia/Riyadh", "Asia/Dubai"].concat(b.timezone).filter((v, i, a) => a.indexOf(v) === i).map((z) => ({ value: z, label: z.replace("_", " ") }))} />}</Field>
       </Card>
 
       <Card className="flex flex-col gap-4 p-5">

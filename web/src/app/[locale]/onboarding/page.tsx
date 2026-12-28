@@ -20,8 +20,10 @@ export default function Onboarding() {
 
   useEffect(() => {
     get<Me>("me").then((r) => {
-      if (!r.ok) router.replace(`/${locale}/login`);
-      else if (r.data.business) router.replace(`/${locale}/dashboard`);
+      if (!r.ok) return router.replace(`/${locale}/login`);
+      if (r.data.business) return router.replace(`/${locale}/dashboard`);
+      const tr = new URLSearchParams(window.location.search).get("trade");
+      if (tr && (TRADES as readonly string[]).includes(tr)) setForm((f) => ({ ...f, trade: tr }));
     });
   }, [locale, router]);
 

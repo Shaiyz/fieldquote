@@ -49,7 +49,52 @@ def list_quotes(status: str = "", user: dict = Depends(member)):
 
 @router.get("/quotes/{qid}")
 def get_quote(qid: str, user: dict = Depends(member)):
-    return Q.out(_q(qid, user))
+    from app.services import followups
+    q = _q(qid, user)
+    return {**Q.out(q), "followups": followups.history("quote", q["id"]), "nextFollowUp": followups.next_due(_biz(user), q)}
+
+
+@router.get("/quotes/{qid}/hints")
+def quote_hints(qid: str, user: dict = Depends(member)):
+    from app.services import hints
+    return hints.hints(user["business_id"], _q(qid, user))
+
+
+class MeasureIn(BaseModel):
+    value: float = Field(ge=0, le=10_000_000)
+
+
+@router.post("/quotes/{qid}/measurements/{mid}")
+def confirm_measurement(qid: str, mid: str, body: MeasureIn, user: dict = Depends(member)):
+    """The contractor confirms (or corrects) an AI measurement. Lines tied to it scale with the new value."""
+    import json
+    q = _q(qid, user)
+    _editable(q)
+    ms = list(q["measurements"] or [])
+    m = next((x for x in ms if x["id"] == mid), None)
+    if not m:
+        raise HTTPException(status_code=404, detail="not_found")
+    old = float(m["value"])
+    with db.engine.begin() as c:
+        for ln in [ln for o in q["options"] for ln in o["lines"]] + q["addons"]:
+            if ln.get("measurement_id") == mid:
+                qty = round(float(ln["qty"]) * body.value / old, 2) if old > 0 else body.value
+                c.execute(text("UPDATE quote_lines SET qty = :n WHERE id = :l"), {"n": qty, "l": ln["id"]})
+        m.update(value=round(body.value, 2), confirmed=True)
+        c.execute(text("UPDATE quotes SET measurements = CAST(:m AS jsonb), updated_at = now() WHERE id = :q"), {"m": json.dumps(ms), "q": q["id"]})
+        log(c, user["business_id"], user["id"], "quote.measurement_confirmed", q["id"], label=m["label"], old=old, new=body.value)
+    return get_quote(qid, user)
+
+
+class PauseIn(BaseModel):
+    paused: bool
+
+
+@router.post("/quotes/{qid}/followups")
+def pause_followups(qid: str, body: PauseIn, user: dict = Depends(member)):
+    q = _q(qid, user)
+    db.execute("UPDATE quotes SET followups_paused = :p WHERE id = :q", p=body.paused, q=q["id"])
+    return get_quote(qid, user)
 
 
 class NewIn(BaseModel):
@@ -137,6 +182,7 @@ def update_quote(qid: str, body: HeaderIn, user: dict = Depends(member)):
 
 
 class OptionIn(BaseModel):
+    recommended: bool | None = None
     tier: Tier = "single"
     name: str = Field(min_length=1, max_length=80)
     description: str | None = Field(default=None, max_length=600)
@@ -164,6 +210,8 @@ def update_option(qid: str, oid: str, body: OptionIn, user: dict = Depends(membe
     _editable(q)
     db.execute("UPDATE quote_options SET tier = :t, name = :n, description = :d WHERE id = :o AND quote_id = :q",
                t=body.tier, n=body.name, d=body.description, o=uid(oid), q=q["id"])
+    if body.recommended is not None:   # one recommended option at most: the client page preselects it
+        db.execute("UPDATE quote_options SET recommended = (id = :o AND :r) WHERE quote_id = :q", o=uid(oid), r=body.recommended, q=q["id"])
     return get_quote(qid, user)
 
 
@@ -255,6 +303,8 @@ def send_quote(qid: str, body: SendIn, user: dict = Depends(member)):
     o = Q.out(q)
     if o["unpriced"]:
         raise HTTPException(status_code=409, detail="unpriced_lines")
+    if o["unconfirmed"]:
+        raise HTTPException(status_code=409, detail="unconfirmed_measurements")
     if not any(opt["lines"] for opt in o["options"]):
         raise HTTPException(status_code=409, detail="empty_quote")
     if not q["client"]:

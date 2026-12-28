@@ -81,7 +81,10 @@ export default function JobPage() {
                 <button type="button" className={buttonClass("accent", "sm")} onClick={async () => { const r = await post(`invoices/${inv.id}/send`, { channels: ["email", "sms"] }); if (r.ok) { toast(t.common.saved, "success"); load(); } }}><Send className="h-4 w-4 rtl:-scale-x-100" />{t.invoices.send}</button>
                 <a href={fileUrl(`invoices/${inv.id}/pdf`)} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}><FileDown className="h-4 w-4" />PDF</a>
                 {inv.status !== "draft" ? <button type="button" onClick={() => copy(inv.publicUrl)} className={buttonClass("ghost", "sm")}><Copy className="h-4 w-4" />{t.common.copy}</button> : null}
+                {inv.status === "sent" || inv.status === "partially_paid" ? <button type="button" className={buttonClass("ghost", "sm")} onClick={async () => {
+                  const r = await post(`invoices/${inv.id}/reminders`, { paused: !inv.remindersPaused }); if (r.ok) load(); }}>{inv.remindersPaused ? t.invoices.resumeReminders : t.invoices.pauseReminders}</button> : null}
               </div> : null}
+              {inv.reminders?.length ? <p className="text-xs text-muted">{t.invoices.reminders}: {inv.reminders.map((r) => date(r.sentAt, locale)).join(" · ")}</p> : null}
             </div>
           ))}
         </Card>

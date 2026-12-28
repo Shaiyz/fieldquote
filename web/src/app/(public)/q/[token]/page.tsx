@@ -34,7 +34,8 @@ export default function PublicQuote() {
     const r = await pub<View>(`quotes/${token}`);
     if (!r.ok) return setMissing(true);
     setV(r.data);
-    setOptionId((cur) => cur || r.data.quote.selectedOptionId || r.data.quote.options[Math.min(1, r.data.quote.options.length - 1)]?.id || "");
+    const qq = r.data.quote;
+    setOptionId((cur) => cur || qq.selectedOptionId || qq.options.find((o) => o.recommended)?.id || qq.options[Math.min(1, qq.options.length - 1)]?.id || "");
   }, [token]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the request
   useEffect(() => { load(); }, [load]);
@@ -103,7 +104,8 @@ export default function PublicQuote() {
                   <span className="flex items-center justify-between gap-3">
                     <span className="flex items-center gap-3"><input type="radio" name="option" checked={o.id === optionId} onChange={() => setOptionId(o.id)} className="h-5 w-5 accent-[var(--color-primary)]" />
                       <span className="font-semibold text-ink">{o.tier !== "single" && o.name !== t.editor.tiers[o.tier] ? `${t.editor.tiers[o.tier]} · ` : ""}{o.name}</span></span>
-                    <span className="font-bold text-ink" dir="ltr">{m(o.totals.total)}</span>
+                    <span className="flex items-center gap-2">{o.recommended ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">{t.editor.recommended}</span> : null}
+                      <span className="font-bold text-ink" dir="ltr">{m(o.totals.total)}</span></span>
                   </span>
                   {o.description ? <span className="text-sm text-muted">{o.description}</span> : null}
                   {o.id === optionId ? (

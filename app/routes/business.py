@@ -13,6 +13,7 @@ from app.util import f, iso, log
 router = APIRouter(prefix="/api/v1", tags=["business"])
 TRADES = ("hvac", "plumbing", "electrical", "roofing", "remodeling", "other")
 COUNTRY_DEFAULTS = {"US": ("USD", "en", 0), "CA": ("CAD", "en", 5), "SA": ("SAR", "ar", 15), "AE": ("AED", "en", 5)}
+TIMEZONES = {"US": "America/New_York", "CA": "America/Toronto", "SA": "Asia/Riyadh", "AE": "Asia/Dubai"}
 PLAN_SEATS = {"trial": 3, "solo": 1, "team": 5, "business": 15}
 
 
@@ -24,7 +25,9 @@ def business_out(b: dict) -> dict:
             "phone": b["phone"], "email": b["email"], "address": b["address"], "licenseNo": b["license_no"], "terms": b["terms"],
             "bankDetails": b["bank_details"], "paymentProvider": b["payment_provider"],
             "stripeConnected": bool(b["stripe_account_id"]), "stripeChargesEnabled": b["stripe_charges_enabled"],
-            "tapConnected": bool(b["tap_merchant_id"]), "subscription": subscription_state(b)}
+            "tapConnected": bool(b["tap_merchant_id"]), "subscription": subscription_state(b),
+            "timezone": b["timezone"], "followupsEnabled": b["followups_enabled"], "followupChannels": list(b["followup_channels"] or []),
+            "quoteFollowupDays": list(b["quote_followup_days"] or []), "invoiceReminderDays": list(b["invoice_reminder_days"] or [])}
 
 
 class OnboardIn(BaseModel):
@@ -43,11 +46,11 @@ def onboard(body: OnboardIn, user: dict = Depends(current_user)):
     cur, loc, tax = COUNTRY_DEFAULTS[body.country]
     with db.engine.begin() as c:
         b = c.execute(text("""INSERT INTO businesses (name, trade, country, currency, locale, tax_rate, phone, email, trial_ends_at,
-                                  labor_rate)
-                              VALUES (:n, :t, :co, :cur, :loc, :tax, :p, :e, now() + make_interval(days => :d), :lr) RETURNING *"""),
+                                  labor_rate, timezone)
+                              VALUES (:n, :t, :co, :cur, :loc, :tax, :p, :e, now() + make_interval(days => :d), :lr, :tz) RETURNING *"""),
                       {"n": body.name.strip(), "t": body.trade, "co": body.country, "cur": cur, "loc": loc, "tax": tax,
                        "p": body.phone, "e": user["email"], "d": config.TRIAL_DAYS,
-                       "lr": 350 if cur == "SAR" else 95}).mappings().one()
+                       "lr": 350 if cur == "SAR" else 95, "tz": TIMEZONES[body.country]}).mappings().one()
         c.execute(text("UPDATE users SET business_id = :b, role = 'owner', name = coalesce(:n, name) WHERE id = :u"),
                   {"b": b["id"], "u": user["id"], "n": body.ownerName})
         if body.starterPriceBook:
@@ -72,12 +75,19 @@ class SettingsIn(BaseModel):
     licenseNo: str | None = Field(default=None, max_length=80)
     terms: str | None = Field(default=None, max_length=4000)
     bankDetails: str | None = Field(default=None, max_length=1000)
+    timezone: str | None = Field(default=None, max_length=60)
+    followupsEnabled: bool | None = None
+    followupChannels: list[Literal["email", "sms", "whatsapp"]] | None = Field(default=None, max_length=3)
+    quoteFollowupDays: list[int] | None = Field(default=None, max_length=6)
+    invoiceReminderDays: list[int] | None = Field(default=None, max_length=6)
 
 
 COLS = {"name": "name", "trade": "trade", "currency": "currency", "locale": "locale", "taxRate": "tax_rate",
         "defaultMarginPct": "default_margin_pct", "laborRate": "labor_rate", "depositPct": "deposit_pct",
         "quoteValidDays": "quote_valid_days", "phone": "phone", "email": "email", "address": "address",
-        "licenseNo": "license_no", "terms": "terms", "bankDetails": "bank_details"}
+        "licenseNo": "license_no", "terms": "terms", "bankDetails": "bank_details", "timezone": "timezone",
+        "followupsEnabled": "followups_enabled", "followupChannels": "followup_channels", "quoteFollowupDays": "quote_followup_days",
+        "invoiceReminderDays": "invoice_reminder_days"}
 
 
 @router.get("/settings")
@@ -87,7 +97,17 @@ def get_settings(user: dict = Depends(member)):
 
 @router.post("/settings")
 def save_settings(body: SettingsIn, user: dict = Depends(owner)):
-    changes = {COLS[k]: v for k, v in body.model_dump(exclude_unset=True).items()}
+    data = body.model_dump(exclude_unset=True)
+    if "timezone" in data:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+        try:
+            ZoneInfo(data["timezone"])
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(status_code=422, detail="bad_timezone") from None
+    for k in ("quoteFollowupDays", "invoiceReminderDays"):
+        if k in data:
+            data[k] = sorted({d for d in data[k] if 0 <= d <= 90})
+    changes = {COLS[k]: v for k, v in data.items()}
     if changes:
         sets = ", ".join(f"{col} = :{col}" for col in changes)
         with db.engine.begin() as c:

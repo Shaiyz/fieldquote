@@ -12,28 +12,10 @@ const FEATURE_ICONS = [Mic, Layers, FileSignature, ClipboardList, Wrench, Receip
 
 export function Landing({ locale, t }: { locale: Locale; t: Dict }) {
   const L = t.landing;
-  const other = locale === "en" ? "ar" : "en";
   const fee = process.env.NEXT_PUBLIC_PLATFORM_FEE_PCT || "1";
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-primary-dark/95 text-white backdrop-blur">
-        <div className={cn(wrap, "flex h-16 items-center justify-between gap-4")}>
-          <Link href={`/${locale}`} className="flex items-center gap-2 text-lg font-bold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent"><ClipboardList aria-hidden="true" className="h-4.5 w-4.5" /></span>
-            {t.meta.name}
-          </Link>
-          <nav aria-label="Main" className="hidden items-center gap-6 text-sm font-medium text-white/80 md:flex">
-            <a href="#trades" className="hover:text-white">{t.nav.trades}</a><a href="#how" className="hover:text-white">{t.nav.how}</a>
-            <a href="#features" className="hover:text-white">{t.nav.features}</a><a href="#pricing" className="hover:text-white">{t.nav.pricing}</a>
-            <a href="#faq" className="hover:text-white">{t.nav.faq}</a>
-          </nav>
-          <div className="flex items-center gap-2 text-sm">
-            <Link href={`/${other}`} className="rounded-full px-3 py-2 text-white/80 hover:bg-white/10 hover:text-white">{t.nav.lang}</Link>
-            <Link href={`/${locale}/login`} className="hidden rounded-full px-3 py-2 font-semibold hover:bg-white/10 sm:inline-flex">{t.nav.login}</Link>
-            <Link href={`/${locale}/login`} className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 font-semibold hover:bg-accent-dark">{t.nav.start}</Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader locale={locale} t={t} />
 
       <main id="main">
         <section className="bg-primary-dark pb-20 pt-14 text-white sm:pt-20">
@@ -65,10 +47,13 @@ export function Landing({ locale, t }: { locale: Locale; t: Dict }) {
               {L.tradeList.map((tr) => {
                 const Icon = TRADE_ICONS[tr.key as keyof typeof TRADE_ICONS];
                 return (
-                  <li key={tr.key} className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line p-5">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky text-primary"><Icon aria-hidden="true" className="h-5 w-5" /></span>
-                    <h3 className="text-lg font-semibold text-ink">{tr.title}</h3>
-                    <p className="text-sm leading-relaxed text-muted">{tr.body}</p>
+                  <li key={tr.key}>
+                    <Link href={`/${locale}/${tr.key}`} className="flex h-full flex-col gap-3 rounded-[var(--radius-card)] border border-line p-5 transition-colors hover:border-primary/50 hover:bg-ivory">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky text-primary"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+                      <h3 className="text-lg font-semibold text-ink">{tr.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted">{tr.body}</p>
+                      <span className="mt-auto text-sm font-semibold text-accent">{L.tradeMore} →</span>
+                    </Link>
                   </li>
                 );
               })}
@@ -167,12 +152,7 @@ export function Landing({ locale, t }: { locale: Locale; t: Dict }) {
         </section>
       </main>
 
-      <footer className="border-t border-line py-10 text-sm text-muted">
-        <div className={cn(wrap, "flex flex-wrap items-center justify-between gap-4")}>
-          <p><b className="text-ink">{t.meta.name}</b> · {L.footer}</p>
-          <p className="flex gap-3">{L.tradeList.map((tr) => <span key={tr.key}>{tr.title}</span>)}</p>
-        </div>
-      </footer>
+      <SiteFooter locale={locale} t={t} />
     </>
   );
 }
@@ -193,5 +173,41 @@ function HeroCard({ t }: { t: Dict }) {
         <div className="mt-4 rounded-xl bg-ivory p-3 text-xs text-muted"><Camera className="me-1 inline h-3.5 w-3.5" /> 2 photos · <FileSignature className="mx-1 inline h-3.5 w-3.5" /> signed · deposit $1,415.25 paid</div>
       </div>
     </div>
+  );
+}
+
+export function SiteHeader({ locale, t, otherHref }: { locale: Locale; t: Dict; otherHref?: string }) {
+  const other = locale === "en" ? "ar" : "en";
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-primary-dark/95 text-white backdrop-blur">
+      <div className={cn(wrap, "flex h-16 items-center justify-between gap-4")}>
+        <Link href={`/${locale}`} className="flex items-center gap-2 text-lg font-bold">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent"><ClipboardList aria-hidden="true" className="h-4.5 w-4.5" /></span>
+          {t.meta.name}
+        </Link>
+        <nav aria-label="Main" className="hidden items-center gap-6 text-sm font-medium text-white/80 md:flex">
+          <a href={`/${locale}#trades`} className="hover:text-white">{t.nav.trades}</a><a href={`/${locale}#how`} className="hover:text-white">{t.nav.how}</a>
+          <a href={`/${locale}#features`} className="hover:text-white">{t.nav.features}</a><a href={`/${locale}#pricing`} className="hover:text-white">{t.nav.pricing}</a>
+          <a href={`/${locale}#faq`} className="hover:text-white">{t.nav.faq}</a>
+        </nav>
+        <div className="flex items-center gap-2 text-sm">
+          <Link href={otherHref ?? `/${other}`} className="rounded-full px-3 py-2 text-white/80 hover:bg-white/10 hover:text-white">{t.nav.lang}</Link>
+          <Link href={`/${locale}/login`} className="hidden rounded-full px-3 py-2 font-semibold hover:bg-white/10 sm:inline-flex">{t.nav.login}</Link>
+          <Link href={`/${locale}/login`} className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 font-semibold hover:bg-accent-dark">{t.nav.start}</Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
+  const L = t.landing;
+  return (
+    <footer className="border-t border-line py-10 text-sm text-muted">
+      <div className={cn(wrap, "flex flex-wrap items-center justify-between gap-4")}>
+        <p><b className="text-ink">{t.meta.name}</b> · {L.footer}</p>
+        <p className="flex flex-wrap gap-3">{L.tradeList.map((tr) => <Link key={tr.key} href={`/${locale}/${tr.key}`} className="hover:text-primary">{tr.title}</Link>)}</p>
+      </div>
+    </footer>
   );
 }

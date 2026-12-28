@@ -10,7 +10,8 @@ export type Me = {
     id: string; name: string; trade: string; country: string; currency: string; locale: "en" | "ar"; taxRate: number; defaultMarginPct: number;
     laborRate: number; depositPct: number; quoteValidDays: number; phone: string | null; email: string | null; address: string | null;
     licenseNo: string | null; terms: string | null; bankDetails: string | null; paymentProvider: string; stripeConnected: boolean;
-    stripeChargesEnabled: boolean; tapConnected: boolean;
+    stripeChargesEnabled: boolean; tapConnected: boolean; timezone: string; followupsEnabled: boolean; followupChannels: string[];
+    quoteFollowupDays: number[]; invoiceReminderDays: number[];
     subscription: { plan: string; status: string; trialEndsAt: string | null; currentPeriodEnd: string | null; locked: boolean; managedByPaddle: boolean };
   };
 };

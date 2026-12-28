@@ -229,6 +229,17 @@ def send_invoice(iid: str, body: SendIn, user: dict = Depends(member)):
     return {"sent": sent, "link": out["publicUrl"], "invoice": get_invoice(iid, user)}
 
 
+class PauseIn(BaseModel):
+    paused: bool
+
+
+@router.post("/invoices/{iid}/reminders")
+def pause_reminders(iid: str, body: PauseIn, user: dict = Depends(member)):
+    inv = _invoice(iid, user)
+    db.execute("UPDATE invoices SET reminders_paused = :p WHERE id = :i", p=body.paused, i=inv["id"])
+    return get_invoice(iid, user)
+
+
 class PaymentIn(BaseModel):
     amount: float = Field(gt=0, le=10_000_000)
     method: Literal["bank_transfer", "cash", "check"] = "bank_transfer"

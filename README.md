@@ -48,6 +48,20 @@ Tests: `createdb fq_test && uv run pytest` (full flow, tenant isolation, AI re-p
 | Job costing, change orders (client-signed), invoices, payments | `routes/jobs.py`, `services/jobs.py` | `/dashboard/jobs/[id]`, `/co/[token]`, `/i/[token]` |
 | Webhooks: Stripe (signature), Tap (re-fetched from Tap), Paddle (signature) | `routes/webhooks.py`, `routes/billing.py` | |
 
+## AI features
+
+- **Photo measurements**: from site photos and sketches the AI returns quantities it derived (roof squares with pitch and
+  waste, room areas, pipe/wire runs, nameplate tonnage) with how it measured and a confidence. The contractor confirms
+  or corrects each one; tied lines scale with it; a quote with unconfirmed measurements can't be sent.
+- **Auto follow-ups**: quotes not answered (2, 5, 10 days after sending) and invoices with a balance (due date, +3, +7),
+  by email/SMS/WhatsApp, 9:00-19:00 in the company's time zone, once per step, stopped by a decision, payment or pause.
+  The AI writes the text; it is rejected (template used instead) if it offers discounts, adds links or mentions other
+  amounts. Run `scripts/run_followups.py` hourly (cron).
+- **Pricing hints**: from the contractor's own decided quotes: the option tier clients pick, options vs single price win
+  rates, a total above every win, and line prices above what usually wins. The recommended option is preselected for the client.
+- **Trade landing pages**: `/en|ar/hvac`, `/plumbing`, `/electrical`, `/roofing`, `/remodeling`; sign-up from one
+  preselects the trade and its starter price book.
+
 ## Rules that matter
 
 - The model never prices: every line is matched to the price book (by id, then name/alias); anything unmatched is

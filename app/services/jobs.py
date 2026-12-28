@@ -113,5 +113,7 @@ def invoice_out(inv: dict, internal: bool = True) -> dict:
            "payments": [{"purpose": p["purpose"], "method": p["provider"], "amount": f(p["amount"]), "paidAt": iso(p["paid_at"])} for p in pays],
            "client": client}
     if internal:
-        out.update({"jobId": str(inv["job_id"]), "publicUrl": f"{config.SITE_URL}/i/{inv['public_token']}"})
+        from app.services.followups import history
+        out.update({"jobId": str(inv["job_id"]), "publicUrl": f"{config.SITE_URL}/i/{inv['public_token']}",
+                    "remindersPaused": inv["reminders_paused"], "reminders": history("invoice", inv["id"])})
     return out

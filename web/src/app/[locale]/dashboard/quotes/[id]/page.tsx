@@ -12,6 +12,7 @@ import { useAppCtx } from "@/components/app-context";
 import { Badge, Card, Checkbox, Dialog, Field, Input, Notice, Select, Skeleton, Textarea, buttonClass, useToast } from "@/components/ui";
 import { quoteTone } from "@/components/tones";
 import { ClientDialog } from "@/components/client-dialog";
+import { FollowUps, Hints, Measurements } from "@/components/quote-ai";
 import type { Client, Kind, Line, Option, PriceItem, Quote } from "@/lib/types";
 
 const KINDS: Kind[] = ["material", "labor", "equipment", "fee"];
@@ -58,7 +59,8 @@ export default function QuoteEditor() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center gap-2"><span className="font-mono text-sm text-muted">{q.number}</span>
-            <Badge tone={quoteTone(q.status)}>{t.status.quote[q.status]}</Badge>{q.unpriced ? <Badge tone="warning"><AlertTriangle className="h-3 w-3" />{fill(t.quotes.unpriced, { n: q.unpriced })}</Badge> : null}</div>
+            <Badge tone={quoteTone(q.status)}>{t.status.quote[q.status]}</Badge>{q.unpriced ? <Badge tone="warning"><AlertTriangle className="h-3 w-3" />{fill(t.quotes.unpriced, { n: q.unpriced })}</Badge> : null}
+            {q.unconfirmed ? <Badge tone="warning">{e.errors.unconfirmed_measurements}</Badge> : null}</div>
           <Input aria-label={e.title} defaultValue={q.title} disabled={locked} key={q.title} className="text-xl font-bold"
             onBlur={(ev) => ev.target.value !== q.title && act(`quotes/${q.id}`, { title: ev.target.value })} />
         </div>
@@ -92,13 +94,15 @@ export default function QuoteEditor() {
               onBlur={(ev) => ev.target.value !== (q.scope ?? "") && act(`quotes/${q.id}`, { scope: ev.target.value })} />}</Field>
           </Card>
 
+          <Measurements q={q} locked={locked} onChange={setQ} />
+
           <Card className="flex flex-col gap-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div role="tablist" aria-label={e.options} className="flex flex-wrap gap-1.5">
                 {q.options.map((o, i) => (
                   <button key={o.id} role="tab" aria-selected={i === tab} type="button" onClick={() => setTab(i)}
                     className={cn("rounded-full px-4 py-2 text-sm font-semibold", i === tab ? "bg-primary text-white" : "bg-ivory text-ink hover:bg-sky")}>
-                    {o.tier !== "single" && o.name !== e.tiers[o.tier] ? `${e.tiers[o.tier]} · ` : ""}{o.name} <span className="opacity-70" dir="ltr">{m(o.totals.total)}</span>
+                    {o.recommended ? "★ " : ""}{o.tier !== "single" && o.name !== e.tiers[o.tier] ? `${e.tiers[o.tier]} · ` : ""}{o.name} <span className="opacity-70" dir="ltr">{m(o.totals.total)}</span>
                   </button>
                 ))}
               </div>
@@ -136,7 +140,7 @@ export default function QuoteEditor() {
 
         <aside className="flex flex-col gap-4">
           {opt ? (
-            <Card className="sticky top-4 flex flex-col gap-2 p-5 text-sm">
+            <Card className="flex flex-col gap-2 p-5 text-sm">
               <h2 className="font-semibold text-ink">{opt.name}</h2>
               <Row k={t.common.subtotal} v={m(opt.totals.subtotal)} />
               <Row k={t.common.tax} v={m(opt.totals.tax)} />
@@ -152,6 +156,8 @@ export default function QuoteEditor() {
               ) : null}
             </Card>
           ) : null}
+          <Hints q={q} refreshKey={q.options.map((o) => o.totals.total).join(",")} />
+          <FollowUps q={q} onChange={setQ} />
         </aside>
       </div>
       <SendDialog open={sendOpen} onClose={() => setSendOpen(false)} q={q} onSent={(nq) => setQ(nq)} />
@@ -182,6 +188,10 @@ function OptionEditor({ q, opt, locked, book, act, canDelete, onDeleted }: { q: 
         {canDelete && !locked ? <button type="button" aria-label={t.common.delete} className={buttonClass("danger", "md", "self-end")}
           onClick={async () => { if (await act(`quotes/${q.id}/options/${opt.id}/delete`)) onDeleted(); }}><Trash2 className="h-4 w-4" /></button> : null}
       </div>
+      {q.options.length > 1 && !locked ? (
+        <Checkbox checked={!!opt.recommended} label={e.recommend}
+          onChange={(v) => act(`quotes/${q.id}/options/${opt.id}`, { tier: opt.tier, name: opt.name, description: opt.description, recommended: v })} />
+      ) : null}
       <Field label={e.optionDescription}>{(id) => <Input id={id} disabled={locked} defaultValue={opt.description ?? ""}
         onBlur={(ev) => ev.target.value !== (opt.description ?? "") && act(`quotes/${q.id}/options/${opt.id}`, { tier: opt.tier, name: opt.name, description: ev.target.value })} />}</Field>
       <LinesTable q={q} lines={opt.lines} locked={locked} act={act} />
