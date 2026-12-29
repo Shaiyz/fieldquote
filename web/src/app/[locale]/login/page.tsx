@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClipboardList } from "lucide-react";
-import { post } from "@/lib/api";
+import { get, post } from "@/lib/api";
 import { fill } from "@/i18n/dict";
 import { Card, Field, Input, Notice, buttonClass } from "@/components/ui";
 import { useLocaleDict } from "@/components/use-locale";
@@ -19,6 +19,15 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [dev, setDev] = useState<string | null>(null);
+  const [devAdmin, setDevAdmin] = useState<string | null>(null);
+  useEffect(() => { get<{ adminLogin: boolean; adminEmail: string | null }>("auth/dev").then((r) => r.ok && r.data.adminLogin && setDevAdmin(r.data.adminEmail)); }, []);
+
+  async function adminLogin() {
+    setBusy(true);
+    const r = await post<{ next: string }>("auth/dev-admin");
+    setBusy(false);
+    if (r.ok) router.push(`/${locale}${r.data.next}`); else setErr(t.common.failed);
+  }
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
@@ -67,6 +76,12 @@ export default function Login() {
             <button type="button" onClick={() => send()} className="text-sm font-semibold text-primary">{a.resend}</button>
           </form>
         )}
+        {devAdmin ? (
+          <div className="mt-6 border-t border-dashed border-warning/50 pt-4">
+            <button type="button" disabled={busy} onClick={adminLogin} className={buttonClass("secondary", "md", "w-full border-warning/60 text-warning")}>{a.devAdmin}</button>
+            <p className="mt-1 text-center text-xs text-muted" dir="ltr">{devAdmin}</p>
+          </div>
+        ) : null}
       </Card>
     </main>
   );

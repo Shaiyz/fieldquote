@@ -147,3 +147,16 @@ def test_window_hold_and_admin_assign(monkeypatch):
     biz = [b for b in a.get("/api/v1/admin/businesses").json()["businesses"] if b["id"] == bid][0]
     assert biz["referral"]["callCenter"] == "Phone Sales"
     cfg("months = 12, hold_days = 0, default_pct = 20")
+
+
+def test_dev_admin_login(monkeypatch):
+    from app import config
+    api = TestClient(app)
+    monkeypatch.setattr(config, "DEV_ADMIN_LOGIN", False)
+    assert api.get("/api/v1/auth/dev").json()["adminLogin"] is False
+    assert api.post("/api/v1/auth/dev-admin").status_code == 404
+    monkeypatch.setattr(config, "DEV_ADMIN_LOGIN", True)
+    r = api.post("/api/v1/auth/dev-admin")
+    assert r.status_code == 200 and r.json()["next"] == "/dashboard"
+    assert api.get("/api/v1/me").json()["user"]["role"] == "super_admin"
+    assert api.get("/api/v1/admin/referrals").status_code == 200

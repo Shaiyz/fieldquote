@@ -59,10 +59,31 @@ def verify(body: VerifyIn, response: Response):
     u = db.row("SELECT * FROM users WHERE email = :e", e=email)
     if not u:
         u = db.write_row("INSERT INTO users (email, name, role) VALUES (:e, :n, 'owner') RETURNING *", e=email, n=(body.name or "").strip() or None)
+    return _sign_in(u, response)
+
+
+def _sign_in(u: dict, response: Response) -> dict:
     token = security.create_session(u["id"])
     response.set_cookie(security.SESSION_COOKIE, token, httponly=True, samesite="lax", secure=config.APP_ENV == "production",
                         max_age=int(timedelta(days=config.SESSION_DAYS).total_seconds()), path="/")
     return {"user": user_out(u), "next": "/dashboard" if u["business_id"] or u["role"] == "super_admin" else "/onboarding"}
+
+
+@router.get("/auth/dev")
+def dev_options():
+    """Tells the login page whether to show the dev admin button."""
+    return {"adminLogin": config.DEV_ADMIN_LOGIN, "adminEmail": config.DEV_ADMIN_EMAIL if config.DEV_ADMIN_LOGIN else None}
+
+
+@router.post("/auth/dev-admin")
+def dev_admin(response: Response):
+    """Dev only (DEV_ADMIN_LOGIN=1, never in production): sign in as the super admin without an email code."""
+    if not config.DEV_ADMIN_LOGIN:
+        raise HTTPException(status_code=404, detail="not_found")
+    u = db.write_row("""INSERT INTO users (email, name, role) VALUES (:e, 'Dev admin', 'super_admin')
+                        ON CONFLICT (email) DO UPDATE SET role = 'super_admin' RETURNING *""", e=config.DEV_ADMIN_EMAIL)
+    log.warning("DEV admin sign-in as %s", u["email"])
+    return _sign_in(u, response)
 
 
 @router.post("/auth/logout")

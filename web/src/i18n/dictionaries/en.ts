@@ -64,6 +64,7 @@ const en = {
     footer: "AI estimates, e-signatures and deposits for HVAC, plumbing, electrical, roofing and remodeling contractors.",
   },
   auth: {
+    devAdmin: "Dev: sign in as super admin (no code)", 
     title: "Sign in or start your free trial", subtitle: "We'll email you a 6-digit code. New here? The same code creates your account.",
     email: "Work email", sendCode: "Email me a code", code: "6-digit code", verify: "Continue", resend: "Send a new code", devCode: "Dev code: {code}",
     sent: "We sent a code to {email}.", badCode: "That code is wrong or expired.", tooMany: "Too many tries. Wait a few minutes.",
