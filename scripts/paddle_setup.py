@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.routes.billing import PLANS, paddle  # noqa: E402
 
 EVENTS = ["subscription.created", "subscription.updated", "subscription.activated", "subscription.trialing", "subscription.past_due",
-          "subscription.paused", "subscription.resumed", "subscription.canceled"]
+          "subscription.paused", "subscription.resumed", "subscription.canceled",
+          "transaction.completed", "adjustment.created", "adjustment.updated"]  # the last three feed referral commissions
 
 
 def main():

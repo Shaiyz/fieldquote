@@ -95,9 +95,13 @@ def list_payments(user: dict = Depends(member)):
 def admin_businesses(user: dict = Depends(current_user)):
     if user["role"] != "super_admin":
         raise HTTPException(status_code=403, detail="super_admin_only")
-    rows = db.rows("""SELECT b.id, b.name, b.trade, b.country, b.plan, b.plan_status, b.created_at,
+    rows = db.rows("""SELECT b.id, b.name, b.trade, b.country, b.plan, b.plan_status, b.created_at, b.referred_at,
+                             r.code AS ref_code, coalesce(r.name, r.email, r.code) AS ref_name, cc.name AS ref_center,
                              (SELECT count(*) FROM quotes q WHERE q.business_id = b.id) AS quotes,
                              (SELECT coalesce(sum(amount), 0) FROM payments p WHERE p.business_id = b.id AND p.status = 'paid') AS processed
-                      FROM businesses b ORDER BY b.created_at DESC LIMIT 500""")
+                      FROM businesses b LEFT JOIN referrers r ON r.id = b.referred_by LEFT JOIN call_centers cc ON cc.id = r.call_center_id
+                      ORDER BY b.created_at DESC LIMIT 500""")
     return {"businesses": [{"id": str(r["id"]), "name": r["name"], "trade": r["trade"], "country": r["country"], "plan": r["plan"], "status": r["plan_status"],
-                            "quotes": r["quotes"], "processed": f(r["processed"]), "createdAt": iso(r["created_at"])} for r in rows]}
+                            "quotes": r["quotes"], "processed": f(r["processed"]), "createdAt": iso(r["created_at"]),
+                            "referral": {"code": r["ref_code"], "name": r["ref_name"], "callCenter": r["ref_center"], "at": iso(r["referred_at"])} if r["ref_code"] else None}
+                           for r in rows]}

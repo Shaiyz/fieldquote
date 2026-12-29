@@ -36,7 +36,9 @@ export default function Login() {
     const r = await post<{ next: string }>("auth/verify", { email, code });
     setBusy(false);
     if (!r.ok) return setErr(a.badCode);
-    const trade = new URLSearchParams(window.location.search).get("trade");
+    const qs = new URLSearchParams(window.location.search);
+    const trade = qs.get("trade");
+    if (qs.get("next") === "referrals" && r.data.next === "/dashboard") return router.push(`/${locale}/dashboard/referrals`);
     router.push(`/${locale}${r.data.next}${trade && r.data.next === "/onboarding" ? `?trade=${encodeURIComponent(trade)}` : ""}`);
   }
 

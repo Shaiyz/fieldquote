@@ -62,6 +62,17 @@ Tests: `createdb fq_test && uv run pytest` (full flow, tenant isolation, AI re-p
 - **Trade landing pages**: `/en|ar/hvac`, `/plumbing`, `/electrical`, `/roofing`, `/remodeling`; sign-up from one
   preselects the trade and its starter price book.
 
+## Referral program and demo
+
+- **Who refers:** any user (Refer and earn page, `/dashboard/referrals`) and call-center agents created by the super admin.
+- **Earnings:** a percent of each Paddle subscription payment (before tax) from the referred company, for N months. Refunds and chargebacks take it back.
+- **Which percent:** the person's own override, then their call center's, then the platform default (super admin, Referrals page). The percent is saved on each line.
+- **Links:** `/r/CODE` keeps the code in a cookie for 60 days. Onboarding fills it in, or the contractor types it. The super admin can also attach a code to a company.
+- **Payouts:** manual. After the hold days, the super admin records a payout (Payouts page). Agents are paid through their call center.
+- **Call center portal:** `/p/<token>`, a read-only page with agents, links, referred companies and earnings.
+- **Demo:** `/en/demo` and `/ar/demo`, a public clickable walkthrough of one job plus a pitch sheet for referrers. Nothing is saved.
+- **Paddle:** the notification destination must include `transaction.completed`, `adjustment.created` and `adjustment.updated`. `scripts/paddle_setup.py` adds them.
+
 ## Rules that matter
 
 - The model never prices: every line is matched to the price book (by id, then name/alias); anything unmatched is

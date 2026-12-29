@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import config
-from app.routes import auth, billing, business, catalog, dashboard, jobs, public, quotes, webhooks
+from app.routes import auth, billing, business, catalog, dashboard, jobs, public, quotes, referrals, webhooks
 
 logging.basicConfig(level=logging.INFO)
 app = FastAPI(title=f"{config.PRODUCT_NAME} API", docs_url="/docs" if config.APP_ENV != "production" else None)
@@ -23,7 +23,7 @@ async def validation_error(_: Request, e: RequestValidationError):
     return JSONResponse({"error": "invalid", "detail": [{"loc": x["loc"], "msg": x["msg"]} for x in e.errors()]}, status_code=422)
 
 
-for r in (auth, business, catalog, quotes, public, jobs, dashboard, billing, webhooks):
+for r in (auth, business, catalog, quotes, public, jobs, dashboard, billing, referrals, webhooks):
     app.include_router(r.router)
 
 

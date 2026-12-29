@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ClipboardList, CreditCard, FileText, Hammer, Home, LogOut, Mic, Package, Settings, Users, Wallet } from "lucide-react";
+import { Building2, ClipboardList, CreditCard, FileText, Gift, Hammer, Headset, HandCoins, Home, LogOut, Mic, Package, Settings, Users, Wallet } from "lucide-react";
 import { get, post } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { fill } from "@/i18n/dict";
@@ -23,6 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!r.ok) return router.replace(`/${locale}/login`);
     if (!r.data.business && r.data.user.role !== "super_admin") return router.replace(`/${locale}/onboarding`);
     setMe(r.data);
+    if (!r.data.business && r.data.user.role === "super_admin" && window.location.pathname === `/${locale}/dashboard`) router.replace(`/${locale}/dashboard/admin/referrals`);
     const s = r.data.business?.subscription;
     setDaysLeft(s?.status === "trialing" && s.trialEndsAt ? Math.max(0, Math.ceil((new Date(s.trialEndsAt).getTime() - Date.now()) / 86_400_000)) : null);
   }, [locale, router]);
@@ -32,7 +33,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const n = t.app.nav;
   const base = `/${locale}/dashboard`;
   const owner = me?.user.role === "owner";
-  const items = [
+  const a = t.admin.nav;
+  type Item = { href: string; label: string; icon: typeof Home; exact?: boolean };
+  const adminItems: Item[] = me?.user.role === "super_admin" ? [
+    { href: `${base}/admin/referrals`, label: a.referrals, icon: Gift },
+    { href: `${base}/admin/call-centers`, label: a.callCenters, icon: Headset },
+    { href: `${base}/admin/payouts`, label: a.payouts, icon: HandCoins },
+    { href: `${base}/admin/businesses`, label: a.businesses, icon: Building2 },
+  ] : [];
+  const items: Item[] = !me?.business ? adminItems : [
     { href: base, label: n.home, icon: Home, exact: true },
     { href: `${base}/quotes/new`, label: n.newQuote, icon: Mic, exact: true },
     { href: `${base}/quotes`, label: n.quotes, icon: ClipboardList },
@@ -42,6 +51,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: `${base}/price-book`, label: n.priceBook, icon: Package },
     { href: `${base}/payments`, label: n.payments, icon: Wallet },
     ...(owner ? [{ href: `${base}/settings`, label: n.settings, icon: Settings }, { href: `${base}/billing`, label: n.billing, icon: CreditCard }] : []),
+    { href: `${base}/referrals`, label: n.refer, icon: Gift },
+    ...adminItems,
   ];
   const active = (h: string, exact?: boolean) => (exact ? pathname === h : pathname === h || (pathname.startsWith(h + "/") && !pathname.startsWith(`${base}/quotes/new`)));
   const sub = me?.business?.subscription;

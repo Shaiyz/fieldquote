@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from app import config, db
 from app.deps import owner
+from app.services import referrals
 from app.util import iso
 
 router = APIRouter(tags=["billing"])
@@ -151,6 +152,10 @@ def handle_paddle(ev: dict) -> str:
         if not c.execute(text("INSERT INTO webhook_events (provider, event_id, event_type) VALUES ('paddle', :i, :t) ON CONFLICT DO NOTHING RETURNING 1"),
                          {"i": ev.get("event_id") or f"{etype}:{s.get('id')}:{ev.get('occurred_at')}", "t": etype}).first():
             return "duplicate"
+        if etype == "transaction.completed":
+            return referrals.record_transaction(c, s, ev.get("occurred_at"))
+        if etype.startswith("adjustment."):
+            return referrals.record_refund(c, s)
         if not etype.startswith("subscription."):
             return "ignored"
         bid = (s.get("custom_data") or {}).get("business_id")

@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from app import config, db
 from app.deps import current_user, member, owner
-from app.services import notify, seed_book
+from app.services import notify, referrals, seed_book
 from app.util import f, iso, log
 
 router = APIRouter(prefix="/api/v1", tags=["business"])
@@ -37,6 +37,7 @@ class OnboardIn(BaseModel):
     phone: str | None = Field(default=None, max_length=40)
     ownerName: str | None = Field(default=None, max_length=120)
     starterPriceBook: bool = True
+    referralCode: str | None = Field(default=None, max_length=20)
 
 
 @router.post("/onboarding")
@@ -55,6 +56,9 @@ def onboard(body: OnboardIn, user: dict = Depends(current_user)):
                   {"b": b["id"], "u": user["id"], "n": body.ownerName})
         if body.starterPriceBook:
             seed_book.add_starter(c, b["id"], body.trade, cur)
+        ref = referrals.attach(c, b["id"], body.referralCode, user["id"])
+        if ref:
+            log(c, b["id"], user["id"], "business.referred", b["id"], code=ref["code"])
         log(c, b["id"], user["id"], "business.created", b["id"], trade=body.trade)
     return business_out(db.row("SELECT * FROM businesses WHERE id = :b", b=b["id"]))
 

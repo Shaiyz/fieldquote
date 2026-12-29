@@ -18,7 +18,8 @@ An AI quoting and invoicing SaaS for **field-service contractors in 5 trades: HV
 
 - GitHub: `github.com/Shaiyz/fieldquote`. On my Mac: `~/practice/fieldquote`.
 - `main` (f3ff4b2): the full first version.
-- `ai-features` (5b35e0d, pushed): adds the 4 AI features below. **Not merged into main yet.** Open a PR and merge after testing.
+- `ai-features` (pushed): adds the 4 AI features below. **Not merged into main yet.** Open a PR and merge after testing.
+- `referrals`: ai-features plus the referral program and the public demo. Merge it after ai-features.
 - Local change: `web/package-lock.json` was modified by `npm install`. Commit it or drop it.
 
 ## Stack
@@ -80,11 +81,27 @@ An AI quoting and invoicing SaaS for **field-service contractors in 5 trades: HV
    - Shows the preferred tier, options vs single win rate, "above every win" or the typical range, and lines priced more than 10% above the median of won quotes.
 4. **Trade landing pages:** `/en/hvac`, `/plumbing`, `/electrical`, `/roofing` and `/remodeling`, plus AR. Signing up from one preselects that trade.
 
-Migrations: `0001_initial`, `0002_ai_features`.
+**referrals branch** (based on ai-features)
+
+5. **Referral program**:
+   - Users get a code and link (`/r/CODE`) on the Refer and earn page.
+   - They earn a percent of each referred company's Paddle subscription payments, for N months.
+   - Super admin pages: Referrals, Call centers, Payouts and Companies.
+     - Referrals: the default percent, months and hold days, and an override per user or agent.
+     - Call centers: each has its own percent for all its agents, plus agents with custom codes and a read-only partner portal `/p/<token>`.
+     - Payouts: manual, recorded by the super admin.
+     - Companies: attach a referral code to a company that signed up by phone.
+   - Percent precedence: the person's own, then the call center's, then the default.
+   - Refunds create negative lines. Agents are paid through their call center.
+6. **Public demo** at `/en/demo` and `/ar/demo`:
+   - Clickable walkthrough of one HVAC job, from voice note to paid invoice.
+   - Ends with a pitch sheet for referrers: who to call, what to say, objections, pricing and an earnings calculator.
+
+Migrations: `0001_initial`, `0002_ai_features`, `0003_referrals`.
 
 Checks on ai-features:
 
-- pytest: 17 passed.
+- pytest: 21 passed on the referrals branch (17 on ai-features).
 - tsc clean; eslint 0 errors.
 - `next build` succeeded with 38 pages.
 - A Playwright end-to-end run of the full flow passed.
@@ -119,6 +136,7 @@ Checks on ai-features:
 5. **Legal pages:** terms, privacy, refund policy (Paddle requires them). A **name and trademark check** for "FieldQuote".
 6. **Next.js security upgrade:** Next 16.4.3 printed an upgrade notice. I haven't run it; it's my call.
 7. Later ideas:
+   - **Contractor-side WhatsApp bot**: today contractors create quotes in the app, and WhatsApp is only for sending to customers. Idea: the tech sends a voice note or photos to the FieldQuote WhatsApp number and gets back a draft link to review and send (adateck app).
    - QuickBooks or Xero sync.
    - Financing offers.
    - A tech mobile app (PWA) with offline voice.

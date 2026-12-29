@@ -28,3 +28,19 @@ export type JobDetail = Job & { currency: string; scope: Line[]; option: string 
   expenses: { id: string; kind: string; description: string; amount: number; hours: number | null; spentOn: string; hasReceipt: boolean }[];
   changeOrders: ChangeOrder[]; invoices: Invoice[];
   payments: { id: string; purpose: string; method: string; amount: number; status: string; paidAt: string | null; createdAt: string }[] };
+
+export type Balance = { earned: number; available: number; held: number; paid: number };
+export type Rate = { pct: number; months: number; source: "referrer" | "call_center" | "default" };
+export type Referrer = { id: string | null; code: string | null; kind: "user" | "agent"; link?: string; name: string | null; email: string | null; phone?: string | null;
+  userId?: string | null; callCenterId?: string | null; commissionPct: number | null; months: number | null; payoutDetails?: string | null; active: boolean;
+  effective: Rate; referred?: number; paying?: number; earned?: number; balance?: Balance; business?: string | null; callCenter?: string | null };
+export type ReferredBusiness = { id?: string; name: string; trade: string; country: string; plan: string; status: string; referredAt: string | null;
+  referrerId: string; referrer: string; earned: number };
+export type Commission = { id: string; kind: "earned" | "reversed" | "manual"; business: string; businessId: string; referrer: string; referrerId: string;
+  callCenterId: string | null; base: number; pct: number; amount: number; currency: string; note: string | null; earnedAt: string; payableAfter: string;
+  void: boolean; paid: boolean; status: "available" | "held" | "paid" | "void" };
+export type Payout = { id: string; payee: string; referrerId: string | null; callCenterId: string | null; amount: number; currency: string; method: string;
+  reference: string | null; note?: string | null; paidAt: string };
+export type CallCenter = { id: string; name: string; contactName: string | null; email: string | null; phone: string | null; country: string | null;
+  commissionPct: number; months: number | null; effectiveMonths: number; payoutDetails: string | null; notes: string | null; active: boolean; createdAt: string;
+  portalUrl: string; agents: number; referred: number; paying: number; balance: Balance };
